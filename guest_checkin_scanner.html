@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Door — Guest Check-In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1116;
+    --surface:#171B22;
+    --surface-2:#20252E;
+    --gold:#C6A15B;
+    --gold-dim:#8C744A;
+    --text:#F3F1EA;
+    --text-muted:#8A8F9B;
+    --green:#4CAF6D;
+    --green-dim:#1E3226;
+    --amber:#E3A73A;
+    --amber-dim:#3A2E15;
+    --red:#E15B5B;
+    --red-dim:#3A1B1B;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--text);font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;}
+  body{min-height:100vh;display:flex;flex-direction:column;}
+  .app{position:relative;width:100%;max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--ink);}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;position:relative;z-index:5;}
+  .brand{display:flex;flex-direction:column;line-height:1.15;}
+  .brand .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600;}
+  .brand .title{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--text);}
+  .counter{text-align:right;}
+  .counter .num{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;color:var(--gold);}
+  .counter .label{font-size:10.5px;color:var(--text-muted);letter-spacing:.04em;}
+
+  .tabs{display:flex;gap:6px;padding:0 18px 14px;}
+  .tab{flex:1;text-align:center;padding:9px 0;border-radius:999px;font-size:13px;font-weight:600;color:var(--text-muted);background:var(--surface);border:1px solid transparent;cursor:pointer;user-select:none;transition:.15s;}
+  .tab.active{color:var(--ink);background:var(--gold);}
+
+  .view{display:none;flex:1;flex-direction:column;position:relative;}
+  .view.active{display:flex;}
+
+  #scan-view{padding:0 18px 24px;}
+  .scan-frame-wrap{position:relative;width:100%;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:#000;border:1px solid #2A2F3A;}
+  video{width:100%;height:100%;object-fit:cover;display:block;}
+  .brackets{position:absolute;inset:14%;pointer-events:none;}
+  .brackets span{position:absolute;width:34px;height:34px;border:3px solid var(--gold);opacity:.9;}
+  .brackets .tl{top:0;left:0;border-right:none;border-bottom:none;border-top-left-radius:8px;}
+  .brackets .tr{top:0;right:0;border-left:none;border-bottom:none;border-top-right-radius:8px;}
+  .brackets .bl{bottom:0;left:0;border-right:none;border-top:none;border-bottom-left-radius:8px;}
+  .brackets .br{bottom:0;right:0;border-left:none;border-top:none;border-bottom-right-radius:8px;}
+  .scan-line{position:absolute;left:14%;right:14%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);top:14%;animation:sweep 2.6s ease-in-out infinite;}
+  @keyframes sweep{0%{top:14%;opacity:0;}10%{opacity:1;}50%{top:86%;opacity:1;}60%{opacity:0;}100%{top:14%;opacity:0;}}
+  .cam-hint{text-align:center;color:var(--text-muted);font-size:13px;margin-top:14px;}
+  .cam-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--surface);padding:24px;text-align:center;}
+  .cam-off p{color:var(--text-muted);font-size:13.5px;margin:0;max-width:280px;}
+  button.primary{background:var(--gold);color:var(--ink);border:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;cursor:pointer;}
+  button.primary:active{transform:scale(.97);}
+
+  .result-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:24px 24px 0 0;padding:22px 20px 26px;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.9,.3,1);box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:10;}
+  .result-sheet.show{transform:translateY(0);}
+  .result-status{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .status-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+  .status-dot.ok{background:var(--green);}
+  .status-dot.warn{background:var(--amber);}
+  .status-dot.err{background:var(--red);}
+  .status-text{font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;}
+  .status-text.ok{color:var(--green);}
+  .status-text.warn{color:var(--amber);}
+  .status-text.err{color:var(--red);}
+  .result-name{font-family:'Fraunces',serif;font-size:26px;font-weight:600;line-height:1.2;margin:0 0 6px;}
+  .result-sub{font-size:14px;color:var(--text-muted);margin:0 0 18px;}
+  .result-meta{font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-bottom:18px;}
+  .sheet-actions{display:flex;gap:10px;}
+  .sheet-actions button{flex:1;padding:13px 0;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:none;}
+  .btn-dismiss{background:var(--surface-2);color:var(--text);}
+  .btn-dismiss:active{transform:scale(.98);}
+
+  #list-view{padding:6px 18px 20px;overflow-y:auto;}
+  .search-wrap{position:sticky;top:0;background:var(--ink);padding:8px 0 12px;z-index:2;}
+  .search-wrap input{width:100%;padding:12px 16px;border-radius:12px;border:1px solid #2A2F3A;background:var(--surface);color:var(--text);font-size:15px;font-family:'Inter',sans-serif;}
+  .search-wrap input::placeholder{color:var(--text-muted);}
+  .search-wrap input:focus{outline:none;border-color:var(--gold-dim);}
+  .list-summary{font-size:12px;color:var(--text-muted);padding:0 2px 10px;font-family:'JetBrains Mono',monospace;}
+  .guest-row{display:flex;align-items:center;justify-content:space-between;padding:13px 4px;border-bottom:1px solid #22262F;gap:10px;}
+  .guest-row .gname{font-size:15px;font-weight:500;}
+  .guest-row .gplus{font-size:11.5px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+  .guest-row .gtime{font-size:10.5px;color:var(--text-muted);margin-top:2px;font-family:'JetBrains Mono',monospace;}
+  .chk-btn{flex-shrink:0;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid #2A2F3A;background:transparent;color:var(--text-muted);cursor:pointer;}
+  .chk-btn.done{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+  .empty-msg{text-align:center;color:var(--text-muted);font-size:13.5px;padding:30px 0;}
+
+  .footer-note{padding:14px 18px 22px;text-align:center;font-size:11px;color:var(--text-muted);border-top:1px solid #1E222A;}
+  .danger-zone{margin-top:20px;padding-top:16px;border-top:1px solid #22262F;}
+  .danger-zone summary{font-size:12px;color:var(--text-muted);cursor:pointer;}
+  .reset-btn{margin-top:10px;width:100%;padding:11px 0;border-radius:12px;background:var(--red-dim);color:var(--red);border:1px solid #4a2323;font-weight:700;font-size:13px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="eyebrow">Door check-in</span>
+      <span class="title">Guest Scanner</span>
+    </div>
+    <div class="counter">
+      <div class="num" id="counter-num">0 / 193</div>
+      <div class="label" id="counter-label">people arrived</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="scan">Scan</div>
+    <div class="tab" data-tab="list">Guest list</div>
+  </div>
+
+  <div id="scan-view" class="view active">
+    <div class="scan-frame-wrap">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="brackets"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
+      <div class="scan-line" id="scan-line"></div>
+      <div class="cam-off" id="cam-off">
+        <p id="cam-off-text">Allow camera access to start scanning guest QR codes at the door.</p>
+        <button class="primary" id="start-cam-btn">Turn on camera</button>
+      </div>
+    </div>
+    <p class="cam-hint">Hold a guest's QR code steady inside the frame</p>
+
+    <div class="result-sheet" id="result-sheet">
+      <div class="result-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="status-text" id="status-text">—</span>
+      </div>
+      <p class="result-name" id="result-name">—</p>
+      <p class="result-sub" id="result-sub">—</p>
+      <p class="result-meta" id="result-meta"></p>
+      <div class="sheet-actions">
+        <button class="btn-dismiss" id="dismiss-btn">Scan next guest</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="list-view" class="view">
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="Search guest name">
+    </div>
+    <div class="list-summary" id="list-summary">193 invited · 0 checked in</div>
+    <div id="guest-rows"></div>
+    <div class="danger-zone">
+      <details>
+        <summary>Event staff options</summary>
+        <button class="reset-btn" id="reset-btn">Reset all check-ins</button>
+      </details>
+    </div>
+  </div>
+
+  <div class="footer-note">Check-in data is shared live across every device using this scanner.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js"></script>
+<script>
+const GUESTS = [{"name": "Maha Adly Elgaafary", "plus": 1, "slug": "maha-adly-elgaafary"}, {"name": "Hany Maarouf", "plus": 0, "slug": "hany-maarouf"}, {"name": "Marwa Abbas", "plus": 0, "slug": "marwa-abbas"}, {"name": "Mahmoud Abdel Maksoud", "plus": 0, "slug": "mahmoud-abdel-maksoud"}, {"name": "Reham Abdel Wahab", "plus": 0, "slug": "reham-abdel-wahab"}, {"name": "Mohamed Nada", "plus": 0, "slug": "mohamed-nada"}, {"name": "Mustafa Nawareg", "plus": 0, "slug": "mustafa-nawareg"}, {"name": "Rania Halim", "plus": 0, "slug": "rania-halim"}, {"name": "Hanaa Shawky", "plus": 0, "slug": "hanaa-shawky"}, {"name": "Sama Said", "plus": 0, "slug": "sama-said"}, {"name": "Amira Mustafa", "plus": 0, "slug": "amira-mustafa"}, {"name": "Wesam El Assar", "plus": 0, "slug": "wesam-el-assar"}, {"name": "Dalia El Haddad", "plus": 0, "slug": "dalia-el-haddad"}, {"name": "Doaa Anwar", "plus": 1, "slug": "doaa-anwar"}, {"name": "Asmaa Salah", "plus": 0, "slug": "asmaa-salah"}, {"name": "Rania Saker", "plus": 0, "slug": "rania-saker"}, {"name": "Wael Metwaly", "plus": 0, "slug": "wael-metwaly"}, {"name": "Huda Hani", "plus": 2, "slug": "huda-hani"}, {"name": "Eman Saleh", "plus": 0, "slug": "eman-saleh"}, {"name": "Ali Kishar", "plus": 1, "slug": "ali-kishar"}, {"name": "ibrahim elmakabaty", "plus": 3, "slug": "ibrahim-elmakabaty"}, {"name": "Ahmed Yousry", "plus": 0, "slug": "ahmed-yousry"}, {"name": "Mona Farid", "plus": 0, "slug": "mona-farid"}, {"name": "Salma Saadeldin", "plus": 0, "slug": "salma-saadeldin"}, {"name": "H Z", "plus": 0, "slug": "h-z"}, {"name": "Ahmed Magdy", "plus": 1, "slug": "ahmed-magdy"}, {"name": "lobna khairy baraghash", "plus": 2, "slug": "lobna-khairy-baraghash"}, {"name": "Ahmed Elswefy", "plus": 0, "slug": "ahmed-elswefy"}, {"name": "Mahy Mamdouh Tantawy", "plus": 3, "slug": "mahy-mamdouh-tantawy"}, {"name": "Karim El Kamary", "plus": 0, "slug": "karim-el-kamary"}, {"name": "Rasha Abou Elkheer", "plus": 0, "slug": "rasha-abou-elkheer"}, {"name": "Ahmed Sakr", "plus": 2, "slug": "ahmed-sakr"}, {"name": "Randa Kadry", "plus": 0, "slug": "randa-kadry"}, {"name": "Mary Aziz", "plus": 0, "slug": "mary-aziz"}, {"name": "Margrette Shawky", "plus": 0, "slug": "margrette-shawky"}, {"name": "Mohamed Elhelaly", "plus": 0, "slug": "mohamed-elhelaly"}, {"name": "Nermine Moheeb Naseem", "plus": 0, "slug": "nermine-moheeb-naseem"}, {"name": "Mariam Samir", "plus": 0, "slug": "mariam-samir"}, {"name": "Eman Shawky", "plus": 0, "slug": "eman-shawky"}, {"name": "Heba Sabry", "plus": 1, "slug": "heba-sabry"}, {"name": "Eman Abdelrahim Hariedy", "plus": 0, "slug": "eman-abdelrahim-hariedy"}, {"name": "Rania Sonbol", "plus": 0, "slug": "rania-sonbol"}, {"name": "Fatimah Mohamed Abdulfattah", "plus": 1, "slug": "fatimah-mohamed-abdulfattah"}, {"name": "Mirrette Nabil", "plus": 0, "slug": "mirrette-nabil"}, {"name": "Shiemaa Ghanem", "plus": 0, "slug": "shiemaa-ghanem"}, {"name": "Ayat Haggag", "plus": 0, "slug": "ayat-haggag"}, {"name": "Walaa Mahmoud", "plus": 0, "slug": "walaa-mahmoud"}, {"name": "Marwa Aly", "plus": 0, "slug": "marwa-aly"}, {"name": "Safya Mohamed", "plus": 0, "slug": "safya-mohamed"}, {"name": "Fatimah Hassan", "plus": 0, "slug": "fatimah-hassan"}, {"name": "Caroline Ayman Sedky", "plus": 0, "slug": "caroline-ayman-sedky"}, {"name": "Ahmed El Rayany", "plus": 0, "slug": "ahmed-el-rayany"}, {"name": "Caroline Adel", "plus": 0, "slug": "caroline-adel"}, {"name": "Fairoz Hamdy", "plus": 0, "slug": "fairoz-hamdy"}, {"name": "Simon Samy", "plus": 0, "slug": "simon-samy"}, {"name": "Mohamed Kandeel", "plus": 0, "slug": "mohamed-kandeel"}, {"name": "Ramy Othman", "plus": 0, "slug": "ramy-othman"}, {"name": "Hend Salah", "plus": 0, "slug": "hend-salah"}, {"name": "Honada Abu Elkol", "plus": 0, "slug": "honada-abu-elkol"}, {"name": "Heba Ibrahim", "plus": 0, "slug": "heba-ibrahim"}, {"name": "Rania Abdel Halim", "plus": 0, "slug": "rania-abdel-halim"}, {"name": "Mohamed Elbardan", "plus": 0, "slug": "mohamed-elbardan"}, {"name": "Ibtihal El Nawasany", "plus": 0, "slug": "ibtihal-el-nawasany"}, {"name": "Sherin Adel", "plus": 0, "slug": "sherin-adel"}, {"name": "Salma Zaghlol", "plus": 0, "slug": "salma-zaghlol"}, {"name": "Heba Farag", "plus": 0, "slug": "heba-farag"}, {"name": "Eithar Hassan", "plus": 0, "slug": "eithar-hassan"}, {"name": "Passant Mansour", "plus": 0, "slug": "passant-mansour"}, {"name": "Ola Antar", "plus": 0, "slug": "ola-antar"}, {"name": "Sherin Fahmy", "plus": 0, "slug": "sherin-fahmy"}, {"name": "Amira Abo Elenin", "plus": 0, "slug": "amira-abo-elenin"}, {"name": "Basim Nadeem", "plus": 0, "slug": "basim-nadeem"}, {"name": "Lobna Abdulaziz", "plus": 0, "slug": "lobna-abdulaziz"}, {"name": "Wessam Abdelhady", "plus": 0, "slug": "wessam-abdelhady"}, {"name": "Eman Abozied", "plus": 0, "slug": "eman-abozied"}, {"name": "Mohamed Elsanhoury", "plus": 0, "slug": "mohamed-elsanhoury"}, {"name": "Walaa Elkhawas", "plus": 0, "slug": "walaa-elkhawas"}, {"name": "Enas Fouda", "plus": 0, "slug": "enas-fouda"}, {"name": "Rania Khalifa", "plus": 0, "slug": "rania-khalifa"}, {"name": "Mohamed Gaber", "plus": 0, "slug": "mohamed-gaber"}, {"name": "Asser Hassan", "plus": 1, "slug": "asser-hassan"}, {"name": "Eman Elborolosy", "plus": 0, "slug": "eman-elborolosy"}, {"name": "Rania Abdelmonem", "plus": 0, "slug": "rania-abdelmonem"}, {"name": "Hayam Abdelaal", "plus": 0, "slug": "hayam-abdelaal"}, {"name": "Said Belal", "plus": 1, "slug": "said-belal"}, {"name": "Samah Abu Ghzala", "plus": 0, "slug": "samah-abu-ghzala"}, {"name": "Marwa Fawzy", "plus": 0, "slug": "marwa-fawzy"}, {"name": "Marwa Elshehaby", "plus": 0, "slug": "marwa-elshehaby"}, {"name": "Eman Elsaid", "plus": 0, "slug": "eman-elsaid"}, {"name": "Nelly Eissa", "plus": 0, "slug": "nelly-eissa"}, {"name": "Alaa Nada", "plus": 0, "slug": "alaa-nada"}, {"name": "Ehab Khater", "plus": 1, "slug": "ehab-khater"}, {"name": "Rasha Saleh", "plus": 0, "slug": "rasha-saleh"}, {"name": "Wael Abdulmonem", "plus": 0, "slug": "wael-abdulmonem"}, {"name": "Shiemaa Atef Elnaggar", "plus": 1, "slug": "shiemaa-atef-elnaggar"}, {"name": "Ahmed Farouk Ragab", "plus": 0, "slug": "ahmed-farouk-ragab"}, {"name": "Noura Hussin", "plus": 0, "slug": "noura-hussin"}, {"name": "Marwa Elsweisy", "plus": 0, "slug": "marwa-elsweisy"}, {"name": "Sherin Elmaadawy", "plus": 1, "slug": "sherin-elmaadawy"}, {"name": "Abeer Abdulrazik", "plus": 1, "slug": "abeer-abdulrazik"}, {"name": "Mona Agha", "plus": 0, "slug": "mona-agha"}, {"name": "Nesrin Maarouf", "plus": 0, "slug": "nesrin-maarouf"}, {"name": "Kholoud Arisha", "plus": 1, "slug": "kholoud-arisha"}, {"name": "Alaa Emara", "plus": 0, "slug": "alaa-emara"}, {"name": "Dina Shaheen", "plus": 0, "slug": "dina-shaheen"}, {"name": "Lamees Elkouny", "plus": 0, "slug": "lamees-elkouny"}, {"name": "Marwa Ezzat", "plus": 0, "slug": "marwa-ezzat"}, {"name": "Abdulrahman Abdulkader", "plus": 0, "slug": "abdulrahman-abdulkader"}, {"name": "Heba Elmasry", "plus": 0, "slug": "heba-elmasry"}, {"name": "Heba Ezzuldin", "plus": 0, "slug": "heba-ezzuldin"}, {"name": "Shahinaz Ahmed", "plus": 1, "slug": "shahinaz-ahmed"}, {"name": "Hany Hafez", "plus": 0, "slug": "hany-hafez"}, {"name": "Mohamed Raafat", "plus": 2, "slug": "mohamed-raafat"}, {"name": "Emad Elghonemy", "plus": 0, "slug": "emad-elghonemy"}, {"name": "Amr Elbahnasawy", "plus": 0, "slug": "amr-elbahnasawy"}, {"name": "Said Aburoos", "plus": 0, "slug": "said-aburoos"}, {"name": "Hany Gabra", "plus": 0, "slug": "hany-gabra"}, {"name": "Nesrin Eldeeb", "plus": 0, "slug": "nesrin-eldeeb"}, {"name": "Alshiemaa Taha", "plus": 0, "slug": "alshiemaa-taha"}, {"name": "Heba Zaki", "plus": 0, "slug": "heba-zaki"}, {"name": "Manal ( General Manal )", "plus": 0, "slug": "manal-general-manal"}, {"name": "Doaa Elkayal", "plus": 0, "slug": "doaa-elkayal"}, {"name": "Ahmed Elsayed Hassan", "plus": 0, "slug": "ahmed-elsayed-hassan"}, {"name": "Mohamed Elbesa", "plus": 0, "slug": "mohamed-elbesa"}, {"name": "Rasha Hassan", "plus": 0, "slug": "rasha-hassan"}, {"name": "Atef Othman", "plus": 0, "slug": "atef-othman"}, {"name": "Doaa Metwaly", "plus": 0, "slug": "doaa-metwaly"}, {"name": "Dina Mustafa", "plus": 0, "slug": "dina-mustafa"}, {"name": "Omar Mahmoud", "plus": 0, "slug": "omar-mahmoud"}, {"name": "Deyaa Sallam", "plus": 0, "slug": "deyaa-sallam"}, {"name": "Essam Abdulrazik", "plus": 0, "slug": "essam-abdulrazik"}, {"name": "Shahinaz Barakat", "plus": 0, "slug": "shahinaz-barakat"}, {"name": "Dalia Ismail", "plus": 0, "slug": "dalia-ismail"}, {"name": "Christine Albert", "plus": 0, "slug": "christine-albert"}, {"name": "Heba Magdy", "plus": 1, "slug": "heba-magdy"}, {"name": "Shiemaa Amer", "plus": 0, "slug": "shiemaa-amer"}, {"name": "Haidy Nabil", "plus": 0, "slug": "haidy-nabil"}, {"name": "Randa Weliam", "plus": 0, "slug": "randa-weliam"}, {"name": "Laila Albanna", "plus": 0, "slug": "laila-albanna"}, {"name": "Manal Ashour", "plus": 0, "slug": "manal-ashour"}, {"name": "Mokhtar Elsayed", "plus": 0, "slug": "mokhtar-elsayed"}, {"name": "Ahmed Abdel Gawad", "plus": 0, "slug": "ahmed-abdel-gawad"}, {"name": "Sanaa Talha", "plus": 0, "slug": "sanaa-talha"}, {"name": "Dina Tablia", "plus": 0, "slug": "dina-tablia"}, {"name": "Fatma El Houseny", "plus": 0, "slug": "fatma-el-houseny"}, {"name": "Ahmed Fouad Ali", "plus": 0, "slug": "ahmed-fouad-ali"}, {"name": "Hanan Abdelmawgoud", "plus": 0, "slug": "hanan-abdelmawgoud"}, {"name": "Eman Hisham", "plus": 1, "slug": "eman-hisham"}, {"name": "Haitham Shafik", "plus": 0, "slug": "haitham-shafik"}, {"name": "Marwa Adel", "plus": 0, "slug": "marwa-adel"}, {"name": "Taghreed Yehia", "plus": 0, "slug": "taghreed-yehia"}, {"name": "Abdulmoaty Hossam Eldeen", "plus": 0, "slug": "abdulmoaty-hossam-eldeen"}, {"name": "Milad Anis Farhoud", "plus": 0, "slug": "milad-anis-farhoud"}, {"name": "Wisam Shoaeb", "plus": 0, "slug": "wisam-shoaeb"}, {"name": "Islam Nasrallah", "plus": 0, "slug": "islam-nasrallah"}, {"name": "Ebtehal Omera", "plus": 0, "slug": "ebtehal-omera"}, {"name": "Mohamed Ahmed Shafik Badawy", "plus": 0, "slug": "mohamed-ahmed-shafik-badawy"}, {"name": "Emad Abd Elmaksoud", "plus": 0, "slug": "emad-abd-elmaksoud"}, {"name": "Hazem Hendawy", "plus": 0, "slug": "hazem-hendawy"}, {"name": "shawkat elghanam", "plus": 0, "slug": "shawkat-elghanam"}, {"name": "maha elhoshy", "plus": 0, "slug": "maha-elhoshy"}, {"name": "ali kishar relevant", "plus": 0, "slug": "ali-kishar-relevant"}, {"name": "gamal barkat", "plus": 0, "slug": "gamal-barkat"}, {"name": "mohamed elbandary", "plus": 0, "slug": "mohamed-elbandary"}, {"name": "tahany ibrahim", "plus": 1, "slug": "tahany-ibrahim"}, {"name": "saied nagy", "plus": 0, "slug": "saied-nagy"}, {"name": "abdelrahman moubarak", "plus": 0, "slug": "abdelrahman-moubarak"}, {"name": "ahmed ali", "plus": 0, "slug": "ahmed-ali"}, {"name": "dalia abozahra", "plus": 0, "slug": "dalia-abozahra"}, {"name": "noha elmasry", "plus": 0, "slug": "noha-elmasry"}, {"name": "dalia yehya", "plus": 0, "slug": "dalia-yehya"}, {"name": "huda abo bakr", "plus": 0, "slug": "huda-abo-bakr"}, {"name": "eman younis", "plus": 0, "slug": "eman-younis"}, {"name": "ahmed elyazby", "plus": 0, "slug": "ahmed-elyazby"}, {"name": "HAZEM ELMAHY", "plus": 0, "slug": "hazem-elmahy"}, {"name": "NOHA ELSHAFEY", "plus": 0, "slug": "noha-elshafey"}, {"name": "KHALED NASSAR", "plus": 0, "slug": "khaled-nassar"}, {"name": "SHAHINAZ SELMY", "plus": 0, "slug": "shahinaz-selmy"}, {"name": "mohamed elgabas", "plus": 0, "slug": "mohamed-elgabas"}, {"name": "neven azmy", "plus": 0, "slug": "neven-azmy"}, {"name": "shaimaa thabet", "plus": 0, "slug": "shaimaa-thabet"}, {"name": "mohamed moafy", "plus": 0, "slug": "mohamed-moafy"}, {"name": "yomna ahmed", "plus": 0, "slug": "yomna-ahmed"}, {"name": "yasmin elbadry", "plus": 0, "slug": "yasmin-elbadry"}, {"name": "remon gadon", "plus": 1, "slug": "remon-gadon"}, {"name": "dalia hamada", "plus": 0, "slug": "dalia-hamada"}, {"name": "mariana rizk", "plus": 0, "slug": "mariana-rizk"}, {"name": "ahmed samir", "plus": 0, "slug": "ahmed-samir"}, {"name": "saad elshaer", "plus": 0, "slug": "saad-elshaer"}, {"name": "omnia khater", "plus": 0, "slug": "omnia-khater"}, {"name": "awatef", "plus": 0, "slug": "awatef"}, {"name": "ahmed nooh", "plus": 0, "slug": "ahmed-nooh"}, {"name": "waleed elfayomy", "plus": 0, "slug": "waleed-elfayomy"}];
+
+const TOTAL_PEOPLE = GUESTS.reduce((s,g)=>s+1+g.plus,0);
+const guestBySlug = {};
+GUESTS.forEach(g=>guestBySlug[g.slug]=g);
+
+function slugify(s){
+  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+
+let checkins = {};
+
+async function storageGet(key, shared){
+  try{
+    const r = await window.storage.get(key, shared);
+    return r ? r.value : null;
+  }catch(e){ return null; }
+}
+async function storageSet(key, value, shared){
+  try{ return await window.storage.set(key, value, shared); }catch(e){ return null; }
+}
+async function storageDelete(key, shared){
+  try{ return await window.storage.delete(key, shared); }catch(e){ return null; }
+}
+
+async function loadAllCheckins(){
+  const results = await Promise.all(GUESTS.map(async g=>{
+    const v = await storageGet('checkin:'+g.slug, true);
+    return [g.slug, v ? JSON.parse(v) : null];
+  }));
+  const map = {};
+  results.forEach(([slug,val])=>{ if(val) map[slug]=val; });
+  checkins = map;
+  renderCounter();
+  renderList();
+}
+
+function renderCounter(){
+  const checkedGuests = Object.keys(checkins).length;
+  let peopleIn = 0;
+  Object.values(checkins).forEach(c=>{ peopleIn += 1 + (c.plus||0); });
+  document.getElementById('counter-num').textContent = peopleIn + ' / ' + TOTAL_PEOPLE;
+  document.getElementById('counter-label').textContent = checkedGuests + ' of ' + GUESTS.length + ' parties in';
+  document.getElementById('list-summary').textContent = GUESTS.length + ' invited · ' + checkedGuests + ' checked in';
+}
+
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+function renderList(){
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const container = document.getElementById('guest-rows');
+  const filtered = GUESTS.filter(g=>g.name.toLowerCase().includes(q));
+  if(filtered.length===0){
+    container.innerHTML = '<div class="empty-msg">No guest matches that search.</div>';
+    return;
+  }
+  container.innerHTML = filtered.map(g=>{
+    const c = checkins[g.slug];
+    const plusTxt = g.plus>0 ? ('+'+g.plus+' guest'+(g.plus>1?'s':'')) : 'no plus one';
+    const timeTxt = c ? ('Checked in ' + fmtTime(c.time)) : '';
+    return '<div class="guest-row">'+
+      '<div><div class="gname">'+escapeHtml(g.name)+'</div>'+
+      '<div class="gplus">'+plusTxt+'</div>'+
+      (c ? '<div class="gtime">'+timeTxt+'</div>' : '') +
+      '</div>'+
+      '<button class="chk-btn'+(c?' done':'')+'" data-slug="'+g.slug+'">'+(c?'Checked in':'Check in')+'</button>'+
+      '</div>';
+  }).join('');
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+document.getElementById('guest-rows').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('.chk-btn');
+  if(!btn) return;
+  const slug = btn.dataset.slug;
+  const g = guestBySlug[slug];
+  if(!g) return;
+  if(checkins[slug]){
+    await storageDelete('checkin:'+slug, true);
+    delete checkins[slug];
+  } else {
+    const rec = {name:g.name, plus:g.plus, time:Date.now()};
+    await storageSet('checkin:'+slug, JSON.stringify(rec), true);
+    checkins[slug] = rec;
+  }
+  renderCounter();
+  renderList();
+});
+
+document.getElementById('search-input').addEventListener('input', renderList);
+
+document.getElementById('reset-btn').addEventListener('click', async ()=>{
+  if(!confirm('Reset ALL check-ins for every guest? This clears the shared list for everyone using this scanner.')) return;
+  if(!confirm('Are you absolutely sure? This cannot be undone.')) return;
+  await Promise.all(GUESTS.map(g=>storageDelete('checkin:'+g.slug, true)));
+  checkins = {};
+  renderCounter();
+  renderList();
+});
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    document.getElementById('scan-view').classList.toggle('active', target==='scan');
+    document.getElementById('list-view').classList.toggle('active', target==='list');
+    if(target==='list'){ loadAllCheckins(); }
+  });
+});
+
+let audioCtx;
+function beep(freq, dur){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+    o.connect(gain); gain.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+
+let scanning = false;
+let lastCode = null;
+let lastCodeTime = 0;
+let cooldownUntil = 0;
+const video = document.getElementById('video');
+const canvasEl = document.createElement('canvas');
+const ctx = canvasEl.getContext('2d', {willReadFrequently:true});
+
+async function startCamera(){
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
+    video.srcObject = stream;
+    await video.play();
+    document.getElementById('cam-off').style.display = 'none';
+    scanning = true;
+    requestAnimationFrame(tick);
+  }catch(err){
+    document.getElementById('cam-off-text').textContent = 'Camera access was blocked. Enable it in your browser settings and reload, or use the Guest list tab to check people in manually.';
+  }
+}
+
+function tick(){
+  if(!scanning){ return; }
+  if(video.readyState === video.HAVE_ENOUGH_DATA && Date.now() > cooldownUntil){
+    canvasEl.width = video.videoWidth;
+    canvasEl.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvasEl.width, canvasEl.height);
+    const imageData = ctx.getImageData(0,0,canvasEl.width,canvasEl.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height);
+    if(code && code.data){
+      handleScan(code.data);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+async function handleScan(text){
+  cooldownUntil = Date.now() + 2600;
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const namePart = lines[0] || '';
+  let plusFromCode = 0;
+  if(lines[1]){
+    const m = lines[1].match(/^\+(\d+)$/);
+    if(m) plusFromCode = parseInt(m[1],10);
+  }
+  const slug = slugify(namePart);
+  const guest = guestBySlug[slug];
+
+  if(!guest){
+    showResult('err', 'Not on guest list', namePart || 'Unrecognized code', 'Scanned text: "'+text.replace(/\n/g,' ')+'"');
+    beep(220,0.25);
+    if(navigator.vibrate) navigator.vibrate([80,60,80]);
+    return;
+  }
+
+  const existing = await storageGet('checkin:'+guest.slug, true);
+  if(existing){
+    const rec = JSON.parse(existing);
+    showResult('warn', 'Already checked in', guest.name, 'Checked in at '+fmtTime(rec.time)+(guest.plus>0?' · +'+guest.plus:''));
+    beep(330,0.2);
+    if(navigator.vibrate) navigator.vibrate(120);
+    return;
+  }
+
+  const rec = {name:guest.name, plus:guest.plus, time:Date.now()};
+  await storageSet('checkin:'+guest.slug, JSON.stringify(rec), true);
+  checkins[guest.slug] = rec;
+  renderCounter();
+
+  const subtitle = guest.plus>0 ? ('Welcome party of '+(guest.plus+1)) : 'Welcome';
+  showResult('ok', 'Checked in', guest.name, subtitle + (guest.plus>0 ? ' · +'+guest.plus+' guest'+(guest.plus>1?'s':'') : ''));
+  beep(660,0.18);
+  if(navigator.vibrate) navigator.vibrate(200);
+}
+
+function showResult(kind, statusLabel, name, sub){
+  const dot = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
+  dot.className = 'status-dot ' + kind;
+  statusText.className = 'status-text ' + kind;
+  statusText.textContent = statusLabel;
+  document.getElementById('result-name').textContent = name;
+  document.getElementById('result-sub').textContent = sub;
+  document.getElementById('result-meta').textContent = new Date().toLocaleString();
+  document.getElementById('result-sheet').classList.add('show');
+}
+
+document.getElementById('dismiss-btn').addEventListener('click', ()=>{
+  document.getElementById('result-sheet').classList.remove('show');
+});
+
+document.getElementById('start-cam-btn').addEventListener('click', startCamera);
+
+window.addEventListener('load', ()=>{
+  startCamera();
+  loadAllCheckins();
+});
+setInterval(()=>{
+  if(document.getElementById('list-view').classList.contains('active')){
+    loadAllCheckins();
+  }
+}, 6000);
+</script>
+</body>
+</html>
