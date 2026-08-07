@@ -160,7 +160,7 @@
   <div class="modal-overlay" id="dup-modal">
     <div class="modal-card">
       <div class="modal-icon">⛔</div>
-      <h2 class="modal-title">Already entered</h2>
+      <h2 class="modal-title" id="dup-modal-title">Already Scanned</h2>
       <p class="modal-name" id="dup-modal-name">—</p>
       <p class="modal-sub" id="dup-modal-sub">—</p>
       <button class="primary modal-ok" id="dup-modal-ok">OK</button>
@@ -345,16 +345,10 @@ function beep(freq, dur){
 }
 
 let scanning = false;
-let lastCode = null;
-let lastCodeTime = 0;
 let cooldownUntil = 0;
 const video = document.getElementById('video');
 const canvasEl = document.createElement('canvas');
 const ctx = canvasEl.getContext('2d', {willReadFrequently:true});
-
-function isSecureContextForCamera(){
-  return window.isSecureContext === true;
-}
 
 async function startCamera(){
   const camOffText = document.getElementById('cam-off-text');
@@ -444,14 +438,12 @@ function tick(){
 }
 
 async function handleScan(text){
+  // Lock out re-reads of the same frame/code for a bit so one physical
+  // QR code held in front of the camera doesn't fire dozens of times.
   cooldownUntil = Date.now() + 2600;
+
   const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
   const namePart = lines[0] || '';
-  let plusFromCode = 0;
-  if(lines[1]){
-    const m = lines[1].match(/^\+(\d+)$/);
-    if(m) plusFromCode = parseInt(m[1],10);
-  }
   const slug = slugify(namePart);
   const guest = guestBySlug[slug];
 
@@ -462,15 +454,25 @@ async function handleScan(text){
     return;
   }
 
-  const existing = await storageGet('checkin:'+guest.slug, true);
-  if(existing){
-    const rec = JSON.parse(existing);
-    showDupModal(guest.name, 'Checked in at '+fmtTime(rec.time)+(guest.plus>0?' · +'+guest.plus:''));
-    beep(330,0.2);
-    if(navigator.vibrate) navigator.vibrate([100,80,100]);
+  // 1) Check the in-memory cache first — instant, no network round trip,
+  //    so a code re-scanned a second later (before storage even settles)
+  //    is still caught.
+  if(checkins[guest.slug]){
+    flagAlreadyScanned(guest, checkins[guest.slug]);
     return;
   }
 
+  // 2) Fall back to shared storage in case another device already
+  //    checked this guest in.
+  const existing = await storageGet('checkin:'+guest.slug, true);
+  if(existing){
+    const rec = JSON.parse(existing);
+    checkins[guest.slug] = rec;
+    flagAlreadyScanned(guest, rec);
+    return;
+  }
+
+  // Not checked in yet — record it now.
   const rec = {name:guest.name, plus:guest.plus, time:Date.now()};
   await storageSet('checkin:'+guest.slug, JSON.stringify(rec), true);
   checkins[guest.slug] = rec;
@@ -480,6 +482,15 @@ async function handleScan(text){
   showResult('ok', 'Checked in', guest.name, subtitle + (guest.plus>0 ? ' · +'+guest.plus+' guest'+(guest.plus>1?'s':'') : ''));
   beep(660,0.18);
   if(navigator.vibrate) navigator.vibrate(200);
+}
+
+function flagAlreadyScanned(guest, rec){
+  showDupModal(
+    guest.name,
+    'This QR code was already scanned at '+fmtTime(rec.time)+(guest.plus>0?' · +'+guest.plus+' guest'+(guest.plus>1?'s':''):'')
+  );
+  beep(330,0.2);
+  if(navigator.vibrate) navigator.vibrate([100,80,100]);
 }
 
 function showResult(kind, statusLabel, name, sub){
@@ -495,6 +506,7 @@ function showResult(kind, statusLabel, name, sub){
 }
 
 function showDupModal(name, sub){
+  document.getElementById('dup-modal-title').textContent = 'Already Scanned';
   document.getElementById('dup-modal-name').textContent = name;
   document.getElementById('dup-modal-sub').textContent = sub;
   document.getElementById('dup-modal').classList.add('show');
