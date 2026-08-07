@@ -129,7 +129,7 @@
         <button class="primary" id="start-cam-btn">Turn on camera</button>
       </div>
     </div>
-    <p class="cam-hint">Hold a guest's QR code steady inside the frame</p>
+    <p class="cam-hint" id="cam-hint-text">Hold a guest's QR code steady inside the frame</p>
 
     <div class="result-sheet" id="result-sheet">
       <div class="result-status">
@@ -162,7 +162,34 @@
   <div class="footer-note">Check-in data is shared live across every device using this scanner.</div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js"></script>
+<script>
+window.__jsQRStatus = 'loading';
+(function loadJsQR(){
+  const sources = [
+    'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js',
+    'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
+    'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
+  ];
+  function tryLoad(i){
+    if(i >= sources.length){
+      window.__jsQRStatus = 'failed';
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = sources[i];
+    s.onload = function(){
+      if(typeof window.jsQR === 'function'){
+        window.__jsQRStatus = 'ready';
+      } else {
+        tryLoad(i+1);
+      }
+    };
+    s.onerror = function(){ tryLoad(i+1); };
+    document.head.appendChild(s);
+  }
+  tryLoad(0);
+})();
+</script>
 <script>
 const GUESTS = [{"name": "Maha Adly Elgaafary", "plus": 1, "slug": "maha-adly-elgaafary"}, {"name": "Hany Maarouf", "plus": 0, "slug": "hany-maarouf"}, {"name": "Marwa Abbas", "plus": 0, "slug": "marwa-abbas"}, {"name": "Mahmoud Abdel Maksoud", "plus": 0, "slug": "mahmoud-abdel-maksoud"}, {"name": "Reham Abdel Wahab", "plus": 0, "slug": "reham-abdel-wahab"}, {"name": "Mohamed Nada", "plus": 0, "slug": "mohamed-nada"}, {"name": "Mustafa Nawareg", "plus": 0, "slug": "mustafa-nawareg"}, {"name": "Rania Halim", "plus": 0, "slug": "rania-halim"}, {"name": "Hanaa Shawky", "plus": 0, "slug": "hanaa-shawky"}, {"name": "Sama Said", "plus": 0, "slug": "sama-said"}, {"name": "Amira Mustafa", "plus": 0, "slug": "amira-mustafa"}, {"name": "Wesam El Assar", "plus": 0, "slug": "wesam-el-assar"}, {"name": "Dalia El Haddad", "plus": 0, "slug": "dalia-el-haddad"}, {"name": "Doaa Anwar", "plus": 1, "slug": "doaa-anwar"}, {"name": "Asmaa Salah", "plus": 0, "slug": "asmaa-salah"}, {"name": "Rania Saker", "plus": 0, "slug": "rania-saker"}, {"name": "Wael Metwaly", "plus": 0, "slug": "wael-metwaly"}, {"name": "Huda Hani", "plus": 2, "slug": "huda-hani"}, {"name": "Eman Saleh", "plus": 0, "slug": "eman-saleh"}, {"name": "Ali Kishar", "plus": 1, "slug": "ali-kishar"}, {"name": "ibrahim elmakabaty", "plus": 3, "slug": "ibrahim-elmakabaty"}, {"name": "Ahmed Yousry", "plus": 0, "slug": "ahmed-yousry"}, {"name": "Mona Farid", "plus": 0, "slug": "mona-farid"}, {"name": "Salma Saadeldin", "plus": 0, "slug": "salma-saadeldin"}, {"name": "H Z", "plus": 0, "slug": "h-z"}, {"name": "Ahmed Magdy", "plus": 1, "slug": "ahmed-magdy"}, {"name": "lobna khairy baraghash", "plus": 2, "slug": "lobna-khairy-baraghash"}, {"name": "Ahmed Elswefy", "plus": 0, "slug": "ahmed-elswefy"}, {"name": "Mahy Mamdouh Tantawy", "plus": 3, "slug": "mahy-mamdouh-tantawy"}, {"name": "Karim El Kamary", "plus": 0, "slug": "karim-el-kamary"}, {"name": "Rasha Abou Elkheer", "plus": 0, "slug": "rasha-abou-elkheer"}, {"name": "Ahmed Sakr", "plus": 2, "slug": "ahmed-sakr"}, {"name": "Randa Kadry", "plus": 0, "slug": "randa-kadry"}, {"name": "Mary Aziz", "plus": 0, "slug": "mary-aziz"}, {"name": "Margrette Shawky", "plus": 0, "slug": "margrette-shawky"}, {"name": "Mohamed Elhelaly", "plus": 0, "slug": "mohamed-elhelaly"}, {"name": "Nermine Moheeb Naseem", "plus": 0, "slug": "nermine-moheeb-naseem"}, {"name": "Mariam Samir", "plus": 0, "slug": "mariam-samir"}, {"name": "Eman Shawky", "plus": 0, "slug": "eman-shawky"}, {"name": "Heba Sabry", "plus": 1, "slug": "heba-sabry"}, {"name": "Eman Abdelrahim Hariedy", "plus": 0, "slug": "eman-abdelrahim-hariedy"}, {"name": "Rania Sonbol", "plus": 0, "slug": "rania-sonbol"}, {"name": "Fatimah Mohamed Abdulfattah", "plus": 1, "slug": "fatimah-mohamed-abdulfattah"}, {"name": "Mirrette Nabil", "plus": 0, "slug": "mirrette-nabil"}, {"name": "Shiemaa Ghanem", "plus": 0, "slug": "shiemaa-ghanem"}, {"name": "Ayat Haggag", "plus": 0, "slug": "ayat-haggag"}, {"name": "Walaa Mahmoud", "plus": 0, "slug": "walaa-mahmoud"}, {"name": "Marwa Aly", "plus": 0, "slug": "marwa-aly"}, {"name": "Safya Mohamed", "plus": 0, "slug": "safya-mohamed"}, {"name": "Fatimah Hassan", "plus": 0, "slug": "fatimah-hassan"}, {"name": "Caroline Ayman Sedky", "plus": 0, "slug": "caroline-ayman-sedky"}, {"name": "Ahmed El Rayany", "plus": 0, "slug": "ahmed-el-rayany"}, {"name": "Caroline Adel", "plus": 0, "slug": "caroline-adel"}, {"name": "Fairoz Hamdy", "plus": 0, "slug": "fairoz-hamdy"}, {"name": "Simon Samy", "plus": 0, "slug": "simon-samy"}, {"name": "Mohamed Kandeel", "plus": 0, "slug": "mohamed-kandeel"}, {"name": "Ramy Othman", "plus": 0, "slug": "ramy-othman"}, {"name": "Hend Salah", "plus": 0, "slug": "hend-salah"}, {"name": "Honada Abu Elkol", "plus": 0, "slug": "honada-abu-elkol"}, {"name": "Heba Ibrahim", "plus": 0, "slug": "heba-ibrahim"}, {"name": "Rania Abdel Halim", "plus": 0, "slug": "rania-abdel-halim"}, {"name": "Mohamed Elbardan", "plus": 0, "slug": "mohamed-elbardan"}, {"name": "Ibtihal El Nawasany", "plus": 0, "slug": "ibtihal-el-nawasany"}, {"name": "Sherin Adel", "plus": 0, "slug": "sherin-adel"}, {"name": "Salma Zaghlol", "plus": 0, "slug": "salma-zaghlol"}, {"name": "Heba Farag", "plus": 0, "slug": "heba-farag"}, {"name": "Eithar Hassan", "plus": 0, "slug": "eithar-hassan"}, {"name": "Passant Mansour", "plus": 0, "slug": "passant-mansour"}, {"name": "Ola Antar", "plus": 0, "slug": "ola-antar"}, {"name": "Sherin Fahmy", "plus": 0, "slug": "sherin-fahmy"}, {"name": "Amira Abo Elenin", "plus": 0, "slug": "amira-abo-elenin"}, {"name": "Basim Nadeem", "plus": 0, "slug": "basim-nadeem"}, {"name": "Lobna Abdulaziz", "plus": 0, "slug": "lobna-abdulaziz"}, {"name": "Wessam Abdelhady", "plus": 0, "slug": "wessam-abdelhady"}, {"name": "Eman Abozied", "plus": 0, "slug": "eman-abozied"}, {"name": "Mohamed Elsanhoury", "plus": 0, "slug": "mohamed-elsanhoury"}, {"name": "Walaa Elkhawas", "plus": 0, "slug": "walaa-elkhawas"}, {"name": "Enas Fouda", "plus": 0, "slug": "enas-fouda"}, {"name": "Rania Khalifa", "plus": 0, "slug": "rania-khalifa"}, {"name": "Mohamed Gaber", "plus": 0, "slug": "mohamed-gaber"}, {"name": "Asser Hassan", "plus": 1, "slug": "asser-hassan"}, {"name": "Eman Elborolosy", "plus": 0, "slug": "eman-elborolosy"}, {"name": "Rania Abdelmonem", "plus": 0, "slug": "rania-abdelmonem"}, {"name": "Hayam Abdelaal", "plus": 0, "slug": "hayam-abdelaal"}, {"name": "Said Belal", "plus": 1, "slug": "said-belal"}, {"name": "Samah Abu Ghzala", "plus": 0, "slug": "samah-abu-ghzala"}, {"name": "Marwa Fawzy", "plus": 0, "slug": "marwa-fawzy"}, {"name": "Marwa Elshehaby", "plus": 0, "slug": "marwa-elshehaby"}, {"name": "Eman Elsaid", "plus": 0, "slug": "eman-elsaid"}, {"name": "Nelly Eissa", "plus": 0, "slug": "nelly-eissa"}, {"name": "Alaa Nada", "plus": 0, "slug": "alaa-nada"}, {"name": "Ehab Khater", "plus": 1, "slug": "ehab-khater"}, {"name": "Rasha Saleh", "plus": 0, "slug": "rasha-saleh"}, {"name": "Wael Abdulmonem", "plus": 0, "slug": "wael-abdulmonem"}, {"name": "Shiemaa Atef Elnaggar", "plus": 1, "slug": "shiemaa-atef-elnaggar"}, {"name": "Ahmed Farouk Ragab", "plus": 0, "slug": "ahmed-farouk-ragab"}, {"name": "Noura Hussin", "plus": 0, "slug": "noura-hussin"}, {"name": "Marwa Elsweisy", "plus": 0, "slug": "marwa-elsweisy"}, {"name": "Sherin Elmaadawy", "plus": 1, "slug": "sherin-elmaadawy"}, {"name": "Abeer Abdulrazik", "plus": 1, "slug": "abeer-abdulrazik"}, {"name": "Mona Agha", "plus": 0, "slug": "mona-agha"}, {"name": "Nesrin Maarouf", "plus": 0, "slug": "nesrin-maarouf"}, {"name": "Kholoud Arisha", "plus": 1, "slug": "kholoud-arisha"}, {"name": "Alaa Emara", "plus": 0, "slug": "alaa-emara"}, {"name": "Dina Shaheen", "plus": 0, "slug": "dina-shaheen"}, {"name": "Lamees Elkouny", "plus": 0, "slug": "lamees-elkouny"}, {"name": "Marwa Ezzat", "plus": 0, "slug": "marwa-ezzat"}, {"name": "Abdulrahman Abdulkader", "plus": 0, "slug": "abdulrahman-abdulkader"}, {"name": "Heba Elmasry", "plus": 0, "slug": "heba-elmasry"}, {"name": "Heba Ezzuldin", "plus": 0, "slug": "heba-ezzuldin"}, {"name": "Shahinaz Ahmed", "plus": 1, "slug": "shahinaz-ahmed"}, {"name": "Hany Hafez", "plus": 0, "slug": "hany-hafez"}, {"name": "Mohamed Raafat", "plus": 2, "slug": "mohamed-raafat"}, {"name": "Emad Elghonemy", "plus": 0, "slug": "emad-elghonemy"}, {"name": "Amr Elbahnasawy", "plus": 0, "slug": "amr-elbahnasawy"}, {"name": "Said Aburoos", "plus": 0, "slug": "said-aburoos"}, {"name": "Hany Gabra", "plus": 0, "slug": "hany-gabra"}, {"name": "Nesrin Eldeeb", "plus": 0, "slug": "nesrin-eldeeb"}, {"name": "Alshiemaa Taha", "plus": 0, "slug": "alshiemaa-taha"}, {"name": "Heba Zaki", "plus": 0, "slug": "heba-zaki"}, {"name": "Manal ( General Manal )", "plus": 0, "slug": "manal-general-manal"}, {"name": "Doaa Elkayal", "plus": 0, "slug": "doaa-elkayal"}, {"name": "Ahmed Elsayed Hassan", "plus": 0, "slug": "ahmed-elsayed-hassan"}, {"name": "Mohamed Elbesa", "plus": 0, "slug": "mohamed-elbesa"}, {"name": "Rasha Hassan", "plus": 0, "slug": "rasha-hassan"}, {"name": "Atef Othman", "plus": 0, "slug": "atef-othman"}, {"name": "Doaa Metwaly", "plus": 0, "slug": "doaa-metwaly"}, {"name": "Dina Mustafa", "plus": 0, "slug": "dina-mustafa"}, {"name": "Omar Mahmoud", "plus": 0, "slug": "omar-mahmoud"}, {"name": "Deyaa Sallam", "plus": 0, "slug": "deyaa-sallam"}, {"name": "Essam Abdulrazik", "plus": 0, "slug": "essam-abdulrazik"}, {"name": "Shahinaz Barakat", "plus": 0, "slug": "shahinaz-barakat"}, {"name": "Dalia Ismail", "plus": 0, "slug": "dalia-ismail"}, {"name": "Christine Albert", "plus": 0, "slug": "christine-albert"}, {"name": "Heba Magdy", "plus": 1, "slug": "heba-magdy"}, {"name": "Shiemaa Amer", "plus": 0, "slug": "shiemaa-amer"}, {"name": "Haidy Nabil", "plus": 0, "slug": "haidy-nabil"}, {"name": "Randa Weliam", "plus": 0, "slug": "randa-weliam"}, {"name": "Laila Albanna", "plus": 0, "slug": "laila-albanna"}, {"name": "Manal Ashour", "plus": 0, "slug": "manal-ashour"}, {"name": "Mokhtar Elsayed", "plus": 0, "slug": "mokhtar-elsayed"}, {"name": "Ahmed Abdel Gawad", "plus": 0, "slug": "ahmed-abdel-gawad"}, {"name": "Sanaa Talha", "plus": 0, "slug": "sanaa-talha"}, {"name": "Dina Tablia", "plus": 0, "slug": "dina-tablia"}, {"name": "Fatma El Houseny", "plus": 0, "slug": "fatma-el-houseny"}, {"name": "Ahmed Fouad Ali", "plus": 0, "slug": "ahmed-fouad-ali"}, {"name": "Hanan Abdelmawgoud", "plus": 0, "slug": "hanan-abdelmawgoud"}, {"name": "Eman Hisham", "plus": 1, "slug": "eman-hisham"}, {"name": "Haitham Shafik", "plus": 0, "slug": "haitham-shafik"}, {"name": "Marwa Adel", "plus": 0, "slug": "marwa-adel"}, {"name": "Taghreed Yehia", "plus": 0, "slug": "taghreed-yehia"}, {"name": "Abdulmoaty Hossam Eldeen", "plus": 0, "slug": "abdulmoaty-hossam-eldeen"}, {"name": "Milad Anis Farhoud", "plus": 0, "slug": "milad-anis-farhoud"}, {"name": "Wisam Shoaeb", "plus": 0, "slug": "wisam-shoaeb"}, {"name": "Islam Nasrallah", "plus": 0, "slug": "islam-nasrallah"}, {"name": "Ebtehal Omera", "plus": 0, "slug": "ebtehal-omera"}, {"name": "Mohamed Ahmed Shafik Badawy", "plus": 0, "slug": "mohamed-ahmed-shafik-badawy"}, {"name": "Emad Abd Elmaksoud", "plus": 0, "slug": "emad-abd-elmaksoud"}, {"name": "Hazem Hendawy", "plus": 0, "slug": "hazem-hendawy"}, {"name": "shawkat elghanam", "plus": 0, "slug": "shawkat-elghanam"}, {"name": "maha elhoshy", "plus": 0, "slug": "maha-elhoshy"}, {"name": "ali kishar relevant", "plus": 0, "slug": "ali-kishar-relevant"}, {"name": "gamal barkat", "plus": 0, "slug": "gamal-barkat"}, {"name": "mohamed elbandary", "plus": 0, "slug": "mohamed-elbandary"}, {"name": "tahany ibrahim", "plus": 1, "slug": "tahany-ibrahim"}, {"name": "saied nagy", "plus": 0, "slug": "saied-nagy"}, {"name": "abdelrahman moubarak", "plus": 0, "slug": "abdelrahman-moubarak"}, {"name": "ahmed ali", "plus": 0, "slug": "ahmed-ali"}, {"name": "dalia abozahra", "plus": 0, "slug": "dalia-abozahra"}, {"name": "noha elmasry", "plus": 0, "slug": "noha-elmasry"}, {"name": "dalia yehya", "plus": 0, "slug": "dalia-yehya"}, {"name": "huda abo bakr", "plus": 0, "slug": "huda-abo-bakr"}, {"name": "eman younis", "plus": 0, "slug": "eman-younis"}, {"name": "ahmed elyazby", "plus": 0, "slug": "ahmed-elyazby"}, {"name": "HAZEM ELMAHY", "plus": 0, "slug": "hazem-elmahy"}, {"name": "NOHA ELSHAFEY", "plus": 0, "slug": "noha-elshafey"}, {"name": "KHALED NASSAR", "plus": 0, "slug": "khaled-nassar"}, {"name": "SHAHINAZ SELMY", "plus": 0, "slug": "shahinaz-selmy"}, {"name": "mohamed elgabas", "plus": 0, "slug": "mohamed-elgabas"}, {"name": "neven azmy", "plus": 0, "slug": "neven-azmy"}, {"name": "shaimaa thabet", "plus": 0, "slug": "shaimaa-thabet"}, {"name": "mohamed moafy", "plus": 0, "slug": "mohamed-moafy"}, {"name": "yomna ahmed", "plus": 0, "slug": "yomna-ahmed"}, {"name": "yasmin elbadry", "plus": 0, "slug": "yasmin-elbadry"}, {"name": "remon gadon", "plus": 1, "slug": "remon-gadon"}, {"name": "dalia hamada", "plus": 0, "slug": "dalia-hamada"}, {"name": "mariana rizk", "plus": 0, "slug": "mariana-rizk"}, {"name": "ahmed samir", "plus": 0, "slug": "ahmed-samir"}, {"name": "saad elshaer", "plus": 0, "slug": "saad-elshaer"}, {"name": "omnia khater", "plus": 0, "slug": "omnia-khater"}, {"name": "awatef", "plus": 0, "slug": "awatef"}, {"name": "ahmed nooh", "plus": 0, "slug": "ahmed-nooh"}, {"name": "waleed elfayomy", "plus": 0, "slug": "waleed-elfayomy"}];
 
@@ -303,29 +330,92 @@ const video = document.getElementById('video');
 const canvasEl = document.createElement('canvas');
 const ctx = canvasEl.getContext('2d', {willReadFrequently:true});
 
-async function startCamera(){
-  try{
-    const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false});
-    video.srcObject = stream;
-    await video.play();
-    document.getElementById('cam-off').style.display = 'none';
-    scanning = true;
-    requestAnimationFrame(tick);
-  }catch(err){
-    document.getElementById('cam-off-text').textContent = 'Camera access was blocked. Enable it in your browser settings and reload, or use the Guest list tab to check people in manually.';
-  }
+function isSecureContextForCamera(){
+  return window.isSecureContext === true;
 }
 
+async function startCamera(){
+  const camOffText = document.getElementById('cam-off-text');
+  const startBtn = document.getElementById('start-cam-btn');
+
+  if(!window.isSecureContext){
+    camOffText.textContent = 'This page is being loaded over an insecure connection (http, or a raw file path). Phones only allow camera access over https. Open the https:// GitHub Pages link instead, not a local file or http link.';
+    startBtn.textContent = 'Reload after fixing the link';
+    return;
+  }
+
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camOffText.textContent = 'This browser does not support camera access on this page. Try Chrome or Safari, or use the Guest list tab to check people in manually.';
+    return;
+  }
+
+  camOffText.textContent = 'Requesting camera access...';
+
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false});
+  }catch(err1){
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({video:true, audio:false});
+    }catch(err2){
+      const name = err2 && err2.name ? err2.name : (err1 && err1.name) || 'Unknown';
+      let msg;
+      if(name === 'NotAllowedError' || name === 'PermissionDeniedError'){
+        msg = 'Camera permission is denied for this site. Tap the site info or padlock icon next to the address bar, allow Camera, then reload this page.';
+      } else if(name === 'NotFoundError' || name === 'DevicesNotFoundError'){
+        msg = 'No camera was found on this device.';
+      } else if(name === 'NotReadableError' || name === 'TrackStartError'){
+        msg = 'The camera is already in use by another app or browser tab. Close it and reload.';
+      } else if(name === 'OverconstrainedError'){
+        msg = 'This device has no camera matching the requested settings.';
+      } else {
+        msg = 'Could not start the camera (' + name + '). Try reloading, or use the Guest list tab to check people in manually.';
+      }
+      camOffText.textContent = msg;
+      startBtn.textContent = 'Try again';
+      return;
+    }
+  }
+
+  video.srcObject = stream;
+  try{
+    await video.play();
+  }catch(e){}
+  document.getElementById('cam-off').style.display = 'none';
+  scanning = true;
+  requestAnimationFrame(tick);
+}
+
+let libWarnShown = false;
 function tick(){
   if(!scanning){ return; }
+
+  if(window.__jsQRStatus === 'failed'){
+    if(!libWarnShown){
+      libWarnShown = true;
+      document.getElementById('cam-hint-text') && (document.getElementById('cam-hint-text').textContent = 'Scan engine failed to load — check your internet connection and reload.');
+    }
+    requestAnimationFrame(tick);
+    return;
+  }
+
+  if(window.__jsQRStatus !== 'ready'){
+    requestAnimationFrame(tick);
+    return;
+  }
+
   if(video.readyState === video.HAVE_ENOUGH_DATA && Date.now() > cooldownUntil){
-    canvasEl.width = video.videoWidth;
-    canvasEl.height = video.videoHeight;
-    ctx.drawImage(video, 0, 0, canvasEl.width, canvasEl.height);
-    const imageData = ctx.getImageData(0,0,canvasEl.width,canvasEl.height);
-    const code = jsQR(imageData.data, imageData.width, imageData.height);
-    if(code && code.data){
-      handleScan(code.data);
+    try{
+      canvasEl.width = video.videoWidth;
+      canvasEl.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvasEl.width, canvasEl.height);
+      const imageData = ctx.getImageData(0,0,canvasEl.width,canvasEl.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+      if(code && code.data){
+        handleScan(code.data);
+      }
+    }catch(e){
+      console.warn('scan frame error', e);
     }
   }
   requestAnimationFrame(tick);
