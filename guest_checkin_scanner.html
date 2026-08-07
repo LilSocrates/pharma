@@ -45,6 +45,7 @@
   .view.active{display:flex;}
 
   #scan-view{padding:0 18px 24px;}
+  .scan-block{position:relative;}
   .scan-frame-wrap{position:relative;width:100%;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:#000;border:1px solid #2A2F3A;}
   video{width:100%;height:100%;object-fit:cover;display:block;}
   .brackets{position:absolute;inset:14%;pointer-events:none;}
@@ -55,15 +56,15 @@
   .brackets .br{bottom:0;right:0;border-left:none;border-top:none;border-bottom-right-radius:8px;}
   .scan-line{position:absolute;left:14%;right:14%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);top:14%;animation:sweep 2.6s ease-in-out infinite;}
   @keyframes sweep{0%{top:14%;opacity:0;}10%{opacity:1;}50%{top:86%;opacity:1;}60%{opacity:0;}100%{top:14%;opacity:0;}}
-  .cam-hint{text-align:center;color:var(--text-muted);font-size:13px;margin-top:14px;}
+  .cam-hint{text-align:center;color:var(--text-muted);font-size:13px;margin-top:6px;}
   .cam-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--surface);padding:24px;text-align:center;}
   .cam-off p{color:var(--text-muted);font-size:13.5px;margin:0;max-width:280px;}
   button.primary{background:var(--gold);color:var(--ink);border:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;cursor:pointer;}
   button.primary:active{transform:scale(.97);}
 
-  .result-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:24px 24px 0 0;padding:22px 20px 26px;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.9,.3,1);box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:10;}
-  .result-sheet.show{transform:translateY(0);}
-  .result-status{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .result-sheet{margin-top:10px;background:var(--surface);border-radius:18px;padding:18px 18px 20px;max-height:0;overflow:hidden;opacity:0;transition:max-height .28s cubic-bezier(.2,.9,.3,1), opacity .2s, padding .28s, margin .28s;}
+  .result-sheet.show{max-height:320px;opacity:1;}
+  .result-status{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
   .status-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
   .status-dot.ok{background:var(--green);}
   .status-dot.warn{background:var(--amber);}
@@ -72,13 +73,22 @@
   .status-text.ok{color:var(--green);}
   .status-text.warn{color:var(--amber);}
   .status-text.err{color:var(--red);}
-  .result-name{font-family:'Fraunces',serif;font-size:26px;font-weight:600;line-height:1.2;margin:0 0 6px;}
-  .result-sub{font-size:14px;color:var(--text-muted);margin:0 0 18px;}
-  .result-meta{font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-bottom:18px;}
+  .result-name{font-family:'Fraunces',serif;font-size:24px;font-weight:600;line-height:1.2;margin:0 0 6px;}
+  .result-sub{font-size:14px;color:var(--text-muted);margin:0 0 14px;}
+  .result-meta{font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-bottom:14px;}
   .sheet-actions{display:flex;gap:10px;}
   .sheet-actions button{flex:1;padding:13px 0;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:none;}
   .btn-dismiss{background:var(--surface-2);color:var(--text);}
   .btn-dismiss:active{transform:scale(.98);}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(4,5,7,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:24px;}
+  .modal-overlay.show{display:flex;}
+  .modal-card{background:var(--surface);border:1px solid #2A2F3A;border-radius:20px;padding:28px 24px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  .modal-icon{font-size:34px;margin-bottom:8px;}
+  .modal-title{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--amber);margin:0 0 10px;text-transform:uppercase;letter-spacing:.03em;}
+  .modal-name{font-family:'Fraunces',serif;font-size:24px;font-weight:600;color:var(--text);margin:0 0 6px;}
+  .modal-sub{font-size:13.5px;color:var(--text-muted);margin:0 0 20px;}
+  .modal-ok{width:100%;}
 
   #list-view{padding:6px 18px 20px;overflow-y:auto;}
   .search-wrap{position:sticky;top:0;background:var(--ink);padding:8px 0 12px;z-index:2;}
@@ -120,28 +130,40 @@
   </div>
 
   <div id="scan-view" class="view active">
-    <div class="scan-frame-wrap">
-      <video id="video" playsinline muted autoplay></video>
-      <div class="brackets"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
-      <div class="scan-line" id="scan-line"></div>
-      <div class="cam-off" id="cam-off">
-        <p id="cam-off-text">Allow camera access to start scanning guest QR codes at the door.</p>
-        <button class="primary" id="start-cam-btn">Turn on camera</button>
+    <div class="scan-block">
+      <div class="scan-frame-wrap">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="brackets"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
+        <div class="scan-line" id="scan-line"></div>
+        <div class="cam-off" id="cam-off">
+          <p id="cam-off-text">Allow camera access to start scanning guest QR codes at the door.</p>
+          <button class="primary" id="start-cam-btn">Turn on camera</button>
+        </div>
+      </div>
+      <p class="cam-hint" id="cam-hint-text">Hold a guest's QR code steady inside the frame</p>
+
+      <div class="result-sheet" id="result-sheet">
+        <div class="result-status">
+          <span class="status-dot" id="status-dot"></span>
+          <span class="status-text" id="status-text">—</span>
+        </div>
+        <p class="result-name" id="result-name">—</p>
+        <p class="result-sub" id="result-sub">—</p>
+        <p class="result-meta" id="result-meta"></p>
+        <div class="sheet-actions">
+          <button class="btn-dismiss" id="dismiss-btn">Scan next guest</button>
+        </div>
       </div>
     </div>
-    <p class="cam-hint" id="cam-hint-text">Hold a guest's QR code steady inside the frame</p>
+  </div>
 
-    <div class="result-sheet" id="result-sheet">
-      <div class="result-status">
-        <span class="status-dot" id="status-dot"></span>
-        <span class="status-text" id="status-text">—</span>
-      </div>
-      <p class="result-name" id="result-name">—</p>
-      <p class="result-sub" id="result-sub">—</p>
-      <p class="result-meta" id="result-meta"></p>
-      <div class="sheet-actions">
-        <button class="btn-dismiss" id="dismiss-btn">Scan next guest</button>
-      </div>
+  <div class="modal-overlay" id="dup-modal">
+    <div class="modal-card">
+      <div class="modal-icon">⛔</div>
+      <h2 class="modal-title">Already entered</h2>
+      <p class="modal-name" id="dup-modal-name">—</p>
+      <p class="modal-sub" id="dup-modal-sub">—</p>
+      <button class="primary modal-ok" id="dup-modal-ok">OK</button>
     </div>
   </div>
 
@@ -443,9 +465,9 @@ async function handleScan(text){
   const existing = await storageGet('checkin:'+guest.slug, true);
   if(existing){
     const rec = JSON.parse(existing);
-    showResult('warn', 'Already checked in', guest.name, 'Checked in at '+fmtTime(rec.time)+(guest.plus>0?' · +'+guest.plus:''));
+    showDupModal(guest.name, 'Checked in at '+fmtTime(rec.time)+(guest.plus>0?' · +'+guest.plus:''));
     beep(330,0.2);
-    if(navigator.vibrate) navigator.vibrate(120);
+    if(navigator.vibrate) navigator.vibrate([100,80,100]);
     return;
   }
 
@@ -471,6 +493,19 @@ function showResult(kind, statusLabel, name, sub){
   document.getElementById('result-meta').textContent = new Date().toLocaleString();
   document.getElementById('result-sheet').classList.add('show');
 }
+
+function showDupModal(name, sub){
+  document.getElementById('dup-modal-name').textContent = name;
+  document.getElementById('dup-modal-sub').textContent = sub;
+  document.getElementById('dup-modal').classList.add('show');
+}
+function hideDupModal(){
+  document.getElementById('dup-modal').classList.remove('show');
+}
+document.getElementById('dup-modal-ok').addEventListener('click', hideDupModal);
+document.getElementById('dup-modal').addEventListener('click', (e)=>{
+  if(e.target.id === 'dup-modal') hideDupModal();
+});
 
 document.getElementById('dismiss-btn').addEventListener('click', ()=>{
   document.getElementById('result-sheet').classList.remove('show');
